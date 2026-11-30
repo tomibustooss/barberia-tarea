@@ -1,14 +1,29 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import ServiceCard from '../components/ServiceCard.jsx';
 import LoginPage from '../pages/LoginPage.jsx';
+import { AuthProvider } from '../context/AuthContext.jsx';
 import { mockServices } from '../data/mockData.js';
+
+/** Wrapper que provee router y contexto de autenticación para los tests */
+function TestWrapper({ children }) {
+  return (
+    <MemoryRouter>
+      <AuthProvider>{children}</AuthProvider>
+    </MemoryRouter>
+  );
+}
 
 describe('ServiceCard', () => {
   it('renderiza la información del servicio y ejecuta el callback de selección', () => {
     const onSelect = jasmine.createSpy('onSelect');
 
-    render(<ServiceCard service={mockServices[0]} onSelect={onSelect} />);
+    render(
+      <TestWrapper>
+        <ServiceCard service={mockServices[0]} onSelect={onSelect} />
+      </TestWrapper>
+    );
 
     expect(screen.getByText('Corte clásico')).toBeTruthy();
     expect(screen.getByText('Cabello')).toBeTruthy();
@@ -21,7 +36,11 @@ describe('ServiceCard', () => {
 
 describe('LoginPage', () => {
   it('actualiza el estado del formulario al escribir datos', () => {
-    render(<LoginPage />);
+    render(
+      <TestWrapper>
+        <LoginPage />
+      </TestWrapper>
+    );
 
     const emailInput = screen.getByLabelText('Correo');
     const passwordInput = screen.getByLabelText('Contraseña');
@@ -31,5 +50,16 @@ describe('LoginPage', () => {
 
     expect(emailInput.value).toBe('cliente@barberia.cl');
     expect(passwordInput.value).toBe('123456');
+  });
+
+  it('muestra error si se intenta ingresar sin completar campos', () => {
+    render(
+      <TestWrapper>
+        <LoginPage />
+      </TestWrapper>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /ingresar/i }));
+    expect(screen.getByText('Debe ingresar correo y contraseña.')).toBeTruthy();
   });
 });

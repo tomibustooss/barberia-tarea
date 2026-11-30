@@ -1,5 +1,7 @@
 import React from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
+import PrivateRoute from './components/PrivateRoute';
 import Navbar from './components/Navbar.jsx';
 import Footer from './components/Footer.jsx';
 import HomePage from './pages/HomePage.jsx';
@@ -15,23 +17,44 @@ import LoginPage from './pages/LoginPage.jsx';
 function App() {
   return (
     <BrowserRouter>
-      <div className="app-shell">
-        <Navbar />
-        <main>
-          <Routes>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/servicios" element={<ServicesPage />} />
-            <Route path="/barberos" element={<BarbersPage />} />
-            <Route path="/sucursales" element={<BranchesPage />} />
-            <Route path="/promociones" element={<PromotionsPage />} />
-            <Route path="/agendamiento" element={<BookingPage />} />
-            <Route path="/clientes" element={<ClientAreaPage />} />
-            <Route path="/administracion" element={<AdminPage />} />
-            <Route path="/login" element={<LoginPage />} />
-          </Routes>
-        </main>
-        <Footer />
-      </div>
+      <AuthProvider>
+        <div className="app-shell">
+          <Navbar />
+          <main>
+            <Routes>
+              {/* Rutas públicas */}
+              <Route path="/" element={<HomePage />} />
+              <Route path="/servicios" element={<ServicesPage />} />
+              <Route path="/barberos" element={<BarbersPage />} />
+              <Route path="/sucursales" element={<BranchesPage />} />
+              <Route path="/promociones" element={<PromotionsPage />} />
+              <Route path="/agendamiento" element={<BookingPage />} />
+              <Route path="/login" element={<LoginPage />} />
+
+              {/* Rutas protegidas: requieren autenticación */}
+              <Route
+                path="/clientes"
+                element={
+                  <PrivateRoute>
+                    <ClientAreaPage />
+                  </PrivateRoute>
+                }
+              />
+
+              {/* Ruta de administración: solo ADMIN */}
+              <Route
+                path="/administracion"
+                element={
+                  <PrivateRoute adminOnly>
+                    <AdminPage />
+                  </PrivateRoute>
+                }
+              />
+            </Routes>
+          </main>
+          <Footer />
+        </div>
+      </AuthProvider>
     </BrowserRouter>
   );
 }

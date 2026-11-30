@@ -53,6 +53,10 @@ mariadb-10.11.2-winx64/
 # Archivos generados
 dist/
 *.log
+**/target/
+*.jar
+*.war
+*.zip
 
 # Archivos temporales de Vite
 .vite/

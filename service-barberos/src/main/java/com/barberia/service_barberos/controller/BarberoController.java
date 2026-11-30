@@ -15,6 +15,10 @@ import org.springframework.web.bind.annotation.RestController;
 import com.barberia.service_barberos.model.Barbero;
 import com.barberia.service_barberos.service.BarberoService;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
+@Tag(name = "Barberos", description = "Gestión de barberos y especialidades")
 @RestController
 @RequestMapping("/api/v1/barberos")
 public class BarberoController {
@@ -22,11 +26,13 @@ public class BarberoController {
     @Autowired
     private BarberoService barberoService;
 
+    @Operation(summary = "Crear barbero")
     @PostMapping
     public Barbero crear(@RequestBody Barbero barbero) {
         return barberoService.guardar(barbero);
     }
 
+    @Operation(summary = "Listar barberos", description = "Opcionalmente filtra por especialidadId")
     @GetMapping
     public List<Barbero> listar(@RequestParam(value = "especialidadId", required = false) Long especialidadId) {
         if (especialidadId != null) {
@@ -35,6 +41,7 @@ public class BarberoController {
         return barberoService.listar();
     }
 
+    @Operation(summary = "Obtener barbero por ID")
     @GetMapping("/{id}")
     public ResponseEntity<Barbero> obtener(@PathVariable Long id) {
         Barbero b = barberoService.obtener(id);
@@ -44,6 +51,7 @@ public class BarberoController {
         return ResponseEntity.ok(b);
     }
 
+    @Operation(summary = "Login de barbero", description = "Autentica un barbero por correo y contraseña (legado).")
     @PostMapping("/login")
     public ResponseEntity<Barbero> login(@RequestBody java.util.Map<String, String> credentials) {
         Barbero b = barberoService.login(credentials.get("correo"), credentials.get("password"));

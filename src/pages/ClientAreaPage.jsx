@@ -1,21 +1,23 @@
 import React, { useEffect, useState } from 'react';
-import { getAppointments, getBarbers } from '../services/barberiaApi';
+import { getAppointments, getBarbers, getClienteIdActual } from '../services/barberiaApi';
+import { useAuth } from '../context/AuthContext';
 
 function ClientAreaPage() {
+  const { user } = useAuth();
   const [appointments, setAppointments] = useState([]);
   const [barbers, setBarbers] = useState([]);
   const [selectedBarberId, setSelectedBarberId] = useState('');
 
   useEffect(() => {
     async function load() {
+      const clienteId = getClienteIdActual();
       const [appointmentList, barberList] = await Promise.all([
-        getAppointments(1),
+        getAppointments(clienteId),
         getBarbers()
       ]);
       setAppointments(appointmentList);
       setBarbers(barberList);
     }
-
     load();
   }, []);
 
@@ -28,6 +30,11 @@ function ClientAreaPage() {
       <div className="mb-4">
         <span className="section-tag">Cliente</span>
         <h1 className="mb-0">Mi área personal</h1>
+        {user && (
+          <p className="text-muted mt-1 mb-0">
+            Bienvenido/a, <strong>{user.nombre || user.correo}</strong>
+          </p>
+        )}
       </div>
       <div className="card border-0 shadow-sm p-4">
         <div className="d-flex justify-content-between align-items-md-center flex-column flex-md-row gap-3">

@@ -42,4 +42,8 @@ public class ClienteService {
     public Cliente login(String correo, String password) {
         return clienteRepository.findByCorreoAndPassword(correo, password);
     }
+
+    public Cliente buscarPorCorreo(String correo) {
+        return clienteRepository.findByCorreo(correo);
+    }
 }

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { createAppointment, getBarbers, getBranches, getServices } from '../services/barberiaApi';
+import { createAppointment, getBarbers, getBranches, getClienteIdActual, getServices } from '../services/barberiaApi';
+import { useAuth } from '../context/AuthContext';
 
 const initialForm = {
   servicioId: '',
@@ -14,12 +15,24 @@ const initialForm = {
 };
 
 function BookingPage() {
+  const { user } = useAuth();
   const [services, setServices] = useState([]);
   const [barbers, setBarbers] = useState([]);
   const [branches, setBranches] = useState([]);
   const [form, setForm] = useState(initialForm);
   const [result, setResult] = useState('');
   const [error, setError] = useState('');
+
+  // Prellenar nombre y correo si el usuario está autenticado
+  useEffect(() => {
+    if (user) {
+      setForm((f) => ({
+        ...f,
+        nombre: user.nombre || f.nombre,
+        correo: user.correo || f.correo
+      }));
+    }
+  }, [user]);
 
   useEffect(() => {
     async function loadData() {
@@ -65,7 +78,7 @@ function BookingPage() {
       sucursalId: Number(form.sucursalId),
       fecha: form.fecha,
       hora: form.hora,
-      clienteId: 1,
+      clienteId: getClienteIdActual(),
       clienteNombre: form.nombre,
       clienteCorreo: form.correo,
       clienteTelefono: form.telefono,
