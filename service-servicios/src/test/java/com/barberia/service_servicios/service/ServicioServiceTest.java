@@ -25,10 +25,20 @@ public class ServicioServiceTest {
     @InjectMocks
     private ServicioService servicioService;
 
+    /** Helper: crea un Servicio de prueba usando setters */
+    private Servicio build(Long id, String nombre, int duracion, double precio) {
+        Servicio s = new Servicio();
+        s.setId(id);
+        s.setNombre(nombre);
+        s.setDuracionMinutos(duracion);
+        s.setPrecio(precio);
+        return s;
+    }
+
     @Test
     void testListar() {
-        Servicio s1 = new Servicio(1L, "Corte", 30, 10000.0);
-        Servicio s2 = new Servicio(2L, "Barba", 20, 8000.0);
+        Servicio s1 = build(1L, "Corte", 30, 10000.0);
+        Servicio s2 = build(2L, "Barba", 20, 8000.0);
         when(servicioRepository.findAll()).thenReturn(Arrays.asList(s1, s2));
 
         List<Servicio> resultado = servicioService.listar();
@@ -40,7 +50,7 @@ public class ServicioServiceTest {
 
     @Test
     void testObtenerExistente() {
-        Servicio s = new Servicio(1L, "Corte", 30, 10000.0);
+        Servicio s = build(1L, "Corte", 30, 10000.0);
         when(servicioRepository.findById(1L)).thenReturn(Optional.of(s));
 
         Servicio resultado = servicioService.obtener(1L);
@@ -62,8 +72,8 @@ public class ServicioServiceTest {
 
     @Test
     void testGuardar() {
-        Servicio s = new Servicio(null, "Corte", 30, 10000.0);
-        Servicio guardado = new Servicio(1L, "Corte", 30, 10000.0);
+        Servicio s      = build(null, "Corte", 30, 10000.0);
+        Servicio guardado = build(1L,   "Corte", 30, 10000.0);
         when(servicioRepository.save(s)).thenReturn(guardado);
 
         Servicio resultado = servicioService.guardar(s);
@@ -75,9 +85,9 @@ public class ServicioServiceTest {
 
     @Test
     void testActualizarExistente() {
-        Servicio actual = new Servicio(1L, "Corte", 30, 10000.0);
-        Servicio datos = new Servicio(null, "Corte Premium", 45, 15000.0);
-        Servicio actualizado = new Servicio(1L, "Corte Premium", 45, 15000.0);
+        Servicio actual    = build(1L,   "Corte",         30, 10000.0);
+        Servicio datos     = build(null, "Corte Premium", 45, 15000.0);
+        Servicio actualizado = build(1L, "Corte Premium", 45, 15000.0);
 
         when(servicioRepository.findById(1L)).thenReturn(Optional.of(actual));
         when(servicioRepository.save(actual)).thenReturn(actualizado);
@@ -93,7 +103,7 @@ public class ServicioServiceTest {
 
     @Test
     void testActualizarNoExistente() {
-        Servicio datos = new Servicio(null, "Corte Premium", 45, 15000.0);
+        Servicio datos = build(null, "Corte Premium", 45, 15000.0);
         when(servicioRepository.findById(99L)).thenReturn(Optional.empty());
 
         assertThrows(RuntimeException.class, () -> servicioService.actualizar(99L, datos));

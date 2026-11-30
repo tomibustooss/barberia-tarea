@@ -1,54 +1,52 @@
-import { mockAppointments, mockBarbers, mockBranches, mockClientes, mockPromotions, mockServices } from '../data/mockData';
+import {
+  mockAppointments,
+  mockBarbers,
+  mockBranches,
+  mockClientes,
+  mockPromotions,
+  mockServices
+} from '../data/mockData';
 
 const API_BASE = 'http://localhost:8081';
-const LOCAL_APPOINTMENTS_KEY = 'barberia_local_appointments';
+const AUTH_KEY = 'barberia_auth';
 
-const readLocalAppointments = () => {
+// ─── Helpers ────────────────────────────────────────────────────────────────
+
+/** Devuelve el token JWT almacenado, o null si no hay sesión */
+const getToken = () => {
   try {
-    const stored = localStorage.getItem(LOCAL_APPOINTMENTS_KEY);
-    return stored ? JSON.parse(stored) : [];
-  } catch (error) {
-    return [];
+    const stored = localStorage.getItem(AUTH_KEY);
+    return stored ? JSON.parse(stored).token : null;
+  } catch {
+    return null;
   }
 };
 
-const writeLocalAppointments = (appointments) => {
+/** Devuelve el id del usuario autenticado, o 1 como fallback para demo */
+export const getClienteIdActual = () => {
   try {
-    localStorage.setItem(LOCAL_APPOINTMENTS_KEY, JSON.stringify(appointments));
-  } catch (error) {
-    // Ignoramos el fallo del navegador si no hay almacenamiento disponible
+    const stored = localStorage.getItem(AUTH_KEY);
+    return stored ? JSON.parse(stored).id : 1;
+  } catch {
+    return 1;
   }
 };
 
-const timeToMinutes = (timeString) => {
-  const [hours = '0', minutes = '0'] = String(timeString || '00:00').split(':');
-  return Number(hours) * 60 + Number(minutes);
+/** Headers base con Authorization JWT si hay sesión */
+const authHeaders = (extra = {}) => {
+  const headers = { 'Content-Type': 'application/json', ...extra };
+  const token = getToken();
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+  return headers;
 };
 
-const hasSchedulingConflict = (candidate, existingAppointment) => {
-  if (!candidate || !existingAppointment) {
-    return false;
-  }
-
-  if (Number(candidate.barberoId) !== Number(existingAppointment.barberoId)) {
-    return false;
-  }
-
-  if (String(candidate.fecha) !== String(existingAppointment.fecha)) {
-    return false;
-  }
-
-  const candidateMinutes = timeToMinutes(candidate.hora);
-  const existingMinutes = timeToMinutes(existingAppointment.hora);
-  const diffMinutes = Math.abs(candidateMinutes - existingMinutes);
-
-  return diffMinutes <= 40;
-};
-
+/** Fetch genérico con fallback a datos mock si el backend no responde */
 async function fetchJson(url, fallbackData, options = {}) {
   try {
     const response = await fetch(url, {
-      headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+      headers: authHeaders(options.headers || {}),
       ...options
     });
 
@@ -57,50 +55,102 @@ async function fetchJson(url, fallbackData, options = {}) {
     }
 
     return await response.json();
-  } catch (error) {
+  } catch {
     return fallbackData;
   }
 }
 
-export const getServices = async () => fetchJson(`${API_BASE}/api/v1/servicios`, mockServices);
-export const getBarbers = async () => fetchJson(`${API_BASE}/api/v1/barberos`, mockBarbers);
-export const getBranches = async () => fetchJson(`${API_BASE}/sucursales`, mockBranches);
-export const getPromotions = async () => fetchJson(`${API_BASE}/promociones`, mockPromotions);
-export const getClients = async () => fetchJson(`${API_BASE}/clientes`, mockClientes);
-export const getAppointments = async (clientId = 1) => {
-  const remoteAppointments = await fetchJson(`${API_BASE}/api/v1/citas/cliente/${clientId}`, mockAppointments, {
-    headers: { rol: 'CLIENTE', usuarioId: String(clientId) }
-  });
+// ─── LocalStorage para citas (caché local) ──────────────────────────────────
 
-  const localAppointments = readLocalAppointments().filter((appointment) => Number(appointment.clienteId) === Number(clientId));
+const LOCAL_APPOINTMENTS_KEY = 'barberia_local_appointments';
+
+const readLocalAppointments = () => {
+  try {
+    const stored = localStorage.getItem(LOCAL_APPOINTMENTS_KEY);
+    return stored ? JSON.parse(stored) : [];
+  } catch {
+    return [];
+  }
+};
+
+const writeLocalAppointments = (appointments) => {
+  try {
+    localStorage.setItem(LOCAL_APPOINTMENTS_KEY, JSON.stringify(appointments));
+  } catch {
+    // Ignorar si localStorage no está disponible
+  }
+};
+
+const timeToMinutes = (timeString) => {
+  const [hours = '0', minutes = '0'] = String(timeString || '00:00').split(':');
+  return Number(hours) * 60 + Number(minutes);
+};
+
+const hasSchedulingConflict = (candidate, existing) => {
+  if (!candidate || !existing) return false;
+  if (Number(candidate.barberoId) !== Number(existing.barberoId)) return false;
+  if (String(candidate.fecha) !== String(existing.fecha)) return false;
+  return Math.abs(timeToMinutes(candidate.hora) - timeToMinutes(existing.hora)) <= 40;
+};
+
+// ─── API pública ─────────────────────────────────────────────────────────────
+
+export const getServices = async () =>
+  fetchJson(`${API_BASE}/api/v1/servicios`, mockServices);
+
+export const getBarbers = async () =>
+  fetchJson(`${API_BASE}/api/v1/barberos`, mockBarbers);
+
+export const getBranches = async () =>
+  fetchJson(`${API_BASE}/sucursales`, mockBranches);
+
+export const getPromotions = async () =>
+  fetchJson(`${API_BASE}/promociones`, mockPromotions);
+
+export const getClients = async () =>
+  fetchJson(`${API_BASE}/clientes`, mockClientes);
+
+// ─── Citas ───────────────────────────────────────────────────────────────────
+
+export const getAppointments = async (clientId) => {
+  const id = clientId || getClienteIdActual();
+
+  const remoteAppointments = await fetchJson(
+    `${API_BASE}/api/v1/citas/cliente/${id}`,
+    [],
+    { headers: { rol: 'CLIENTE', usuarioId: String(id) } }
+  );
+
+  const localAppointments = readLocalAppointments().filter(
+    (a) => Number(a.clienteId) === Number(id)
+  );
+
   const combined = [...(Array.isArray(remoteAppointments) ? remoteAppointments : []), ...localAppointments];
-  const appointmentsById = new Map();
-  const appointmentsWithoutId = [];
+  const byId = new Map();
+  const withoutId = [];
 
-  combined.forEach((appointment) => {
-    if (appointment.id === undefined || appointment.id === null) {
-      appointmentsWithoutId.push(appointment);
-      return;
-    }
-
-    appointmentsById.set(String(appointment.id), appointment);
+  combined.forEach((a) => {
+    if (a.id == null) { withoutId.push(a); return; }
+    byId.set(String(a.id), a);
   });
 
-  return [...appointmentsById.values(), ...appointmentsWithoutId];
+  return [...byId.values(), ...withoutId];
 };
 
 export const createAppointment = async (payload) => {
+  const clienteId = getClienteIdActual();
   const appointment = {
     ...payload,
     id: Date.now(),
+    clienteId,
     estado: 'PENDIENTE',
     servicioNombre: payload.servicioNombre || 'Servicio seleccionado',
     barberoNombre: payload.barberoNombre || 'Barbero seleccionado',
     sucursalNombre: payload.sucursalNombre || 'Sucursal seleccionada'
   };
 
-  const existingAppointments = await getAppointments(1);
-  const hasConflict = existingAppointments.some((existingAppointment) => hasSchedulingConflict(appointment, existingAppointment));
+  const existingAppointments = await getAppointments(clienteId);
+  const hasConflict = existingAppointments.some((e) => hasSchedulingConflict(appointment, e));
 
   if (hasConflict) {
     return {
@@ -108,42 +158,37 @@ export const createAppointment = async (payload) => {
     };
   }
 
-  const updated = [appointment, ...existingAppointments];
-  writeLocalAppointments(updated);
+  // Guardar localmente de respaldo
+  writeLocalAppointments([appointment, ...existingAppointments]);
 
   try {
     const response = await fetch(`${API_BASE}/api/v1/citas`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        rol: 'CLIENTE',
-        usuarioId: '1'
-      },
-      body: JSON.stringify(appointment)
+      headers: authHeaders({ rol: 'CLIENTE', usuarioId: String(clienteId) }),
+      body: JSON.stringify({ ...appointment, clienteId })
     });
 
-    if (!response.ok) {
-      throw new Error('No se pudo reservar la cita');
-    }
-
+    if (!response.ok) throw new Error('No se pudo reservar la cita');
     return await response.json();
-  } catch (error) {
+  } catch {
     return appointment;
   }
 };
+
+// ─── Admin ───────────────────────────────────────────────────────────────────
 
 export const getAdminRecords = async () => ({
   servicios: await getServices(),
   barberos: await getBarbers(),
   sucursales: await getBranches(),
-  citas: await getAppointments(),
+  citas: await fetchJson(`${API_BASE}/api/v1/citas`, []),
   promociones: await getPromotions(),
-  inventario: [
+  inventario: await fetchJson(`${API_BASE}/inventario`, [
     { id: 1, producto: 'Gel para cabello', stock: 32, categoria: 'Producto de cuidado' },
     { id: 2, producto: 'Máquina de recorte', stock: 4, categoria: 'Equipo' }
-  ],
-  pagos: [
+  ]),
+  pagos: await fetchJson(`${API_BASE}/api/v1/pagos`, [
     { id: 1, concepto: 'Corte clásico', monto: 18000, metodo: 'Tarjeta', estado: 'Pagado' },
     { id: 2, concepto: 'Combo corte + barba', monto: 26000, metodo: 'WebPay', estado: 'Pendiente' }
-  ]
+  ])
 });

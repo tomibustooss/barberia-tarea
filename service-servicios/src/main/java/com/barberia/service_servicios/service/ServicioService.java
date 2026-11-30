@@ -32,6 +32,10 @@ public class ServicioService {
         actual.setNombre(datos.getNombre());
         actual.setDuracionMinutos(datos.getDuracionMinutos());
         actual.setPrecio(datos.getPrecio());
+        if (datos.getCategoria() != null)   actual.setCategoria(datos.getCategoria());
+        if (datos.getDescripcion() != null) actual.setDescripcion(datos.getDescripcion());
+        if (datos.getImagen() != null)      actual.setImagen(datos.getImagen());
+        if (datos.getPopular() != null)     actual.setPopular(datos.getPopular());
         return servicioRepository.save(actual);
     }
 

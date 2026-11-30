@@ -7,4 +7,6 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface ClienteRepository extends JpaRepository<Cliente, Long> {
     Cliente findByCorreoAndPassword(String correo, String password);
+
+    Cliente findByCorreo(String correo);
 }

@@ -31,10 +31,22 @@ public class ServicioControllerTest {
     @Autowired
     private ObjectMapper objectMapper;
 
+    /** Helper para crear servicios de prueba usando setters (compatible con campos opcionales) */
+    private Servicio buildServicio(Long id, String nombre, int duracion, double precio) {
+        Servicio s = new Servicio();
+        s.setId(id);
+        s.setNombre(nombre);
+        s.setDuracionMinutos(duracion);
+        s.setPrecio(precio);
+        s.setCategoria("Cabello");
+        s.setPopular(false);
+        return s;
+    }
+
     @Test
     void testListar() throws Exception {
-        Servicio s1 = new Servicio(1L, "Corte", 30, 10000.0);
-        Servicio s2 = new Servicio(2L, "Barba", 20, 8000.0);
+        Servicio s1 = buildServicio(1L, "Corte", 30, 10000.0);
+        Servicio s2 = buildServicio(2L, "Barba", 20, 8000.0);
         when(servicioService.listar()).thenReturn(Arrays.asList(s1, s2));
 
         mockMvc.perform(get("/api/v1/servicios"))
@@ -45,7 +57,7 @@ public class ServicioControllerTest {
 
     @Test
     void testObtenerExistente() throws Exception {
-        Servicio s = new Servicio(1L, "Corte", 30, 10000.0);
+        Servicio s = buildServicio(1L, "Corte", 30, 10000.0);
         when(servicioService.obtener(1L)).thenReturn(s);
 
         mockMvc.perform(get("/api/v1/servicios/1"))
@@ -64,7 +76,7 @@ public class ServicioControllerTest {
 
     @Test
     void testCrear() throws Exception {
-        Servicio s = new Servicio(1L, "Corte", 30, 10000.0);
+        Servicio s = buildServicio(1L, "Corte", 30, 10000.0);
         when(servicioService.guardar(any(Servicio.class))).thenReturn(s);
 
         mockMvc.perform(post("/api/v1/servicios")
@@ -76,7 +88,7 @@ public class ServicioControllerTest {
 
     @Test
     void testActualizar() throws Exception {
-        Servicio actualizado = new Servicio(1L, "Corte Premium", 45, 15000.0);
+        Servicio actualizado = buildServicio(1L, "Corte Premium", 45, 15000.0);
         when(servicioService.actualizar(eq(1L), any(Servicio.class))).thenReturn(actualizado);
 
         mockMvc.perform(put("/api/v1/servicios/1")
